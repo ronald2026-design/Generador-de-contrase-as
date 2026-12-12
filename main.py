@@ -1,10 +1,25 @@
 
-import secrets
-import string
 import subprocess
+
+from generator import generar_contrasena
+from validator import validar_configuracion
 
 
 # COMPONENTE 1: CONFIGURACION
+
+def leer_opcion(pregunta):
+    respuestas_validas = ("s", "n")
+
+    while True:
+        respuesta = input(pregunta).strip().lower()
+
+        if respuesta not in respuestas_validas:
+            print("Ingrese solamente s o n.")
+            continue
+
+        return respuesta == "s"
+
+
 def configurar_contrasena():
     print("\n===================================")
     print("   GENERADOR SEGURO DE CONTRASEÑAS")
@@ -13,64 +28,24 @@ def configurar_contrasena():
     try:
         longitud = int(input("\nIngrese la longitud (8-64): "))
 
-        mayusculas = input("¿Incluir mayusculas? (s/n): ").lower() == "s"
-        minusculas = input("¿Incluir minusculas? (s/n): ").lower() == "s"
-        numeros = input("¿Incluir numeros? (s/n): ").lower() == "s"
-        simbolos = input("¿Incluir simbolos? (s/n): ").lower() == "s"
+        # TUPLA: agrupa las opciones del usuario
+        configuracion = (
+            longitud,
+            leer_opcion("¿Incluir mayusculas? (s/n): "),
+            leer_opcion("¿Incluir minusculas? (s/n): "),
+            leer_opcion("¿Incluir numeros? (s/n): "),
+            leer_opcion("¿Incluir simbolos? (s/n): ")
+        )
 
-        return longitud, mayusculas, minusculas, numeros, simbolos
+        return configuracion
 
     except ValueError:
         print("Error: debe ingresar un numero entero.")
         return None
 
 
-# COMPONENTE 2: VALIDACION
-def validar_configuracion(longitud, mayusculas,
-                          minusculas, numeros, simbolos):
-
-    if longitud < 8 or longitud > 64:
-        return False, "La longitud debe estar entre 8 y 64."
-
-    if not any([mayusculas, minusculas, numeros, simbolos]):
-        return False, "Seleccione al menos un tipo de caracter."
-
-    return True, "Configuracion valida."
-
-
-# COMPONENTE 3: GENERACION SEGURA
-def generar_contrasena(longitud, mayusculas,
-                       minusculas, numeros, simbolos):
-
-    caracteres = ""
-    contrasena = []
-
-    if mayusculas:
-        caracteres += string.ascii_uppercase
-        contrasena.append(secrets.choice(string.ascii_uppercase))
-
-    if minusculas:
-        caracteres += string.ascii_lowercase
-        contrasena.append(secrets.choice(string.ascii_lowercase))
-
-    if numeros:
-        caracteres += string.digits
-        contrasena.append(secrets.choice(string.digits))
-
-    if simbolos:
-        conjunto_simbolos = "!@#$%&*?+-_"
-        caracteres += conjunto_simbolos
-        contrasena.append(secrets.choice(conjunto_simbolos))
-
-    while len(contrasena) < longitud:
-        contrasena.append(secrets.choice(caracteres))
-
-    secrets.SystemRandom().shuffle(contrasena)
-
-    return "".join(contrasena)
-
-
 # COMPONENTE 4: VISUALIZACION
+
 def mostrar_contrasena(contrasena):
     print("\n===================================")
     print("       CONTRASEÑA GENERADA")
@@ -79,6 +54,7 @@ def mostrar_contrasena(contrasena):
 
 
 # COMPONENTE 5: COPIAR AL PORTAPAPELES
+
 def copiar_portapapeles(contrasena):
     try:
         subprocess.run(
@@ -87,6 +63,7 @@ def copiar_portapapeles(contrasena):
             text=True,
             check=True
         )
+
         print("Contraseña copiada correctamente.")
 
     except Exception as error:
@@ -94,6 +71,7 @@ def copiar_portapapeles(contrasena):
 
 
 # COMPONENTE 6: PROGRAMA PRINCIPAL
+
 def main():
 
     configuracion = configurar_contrasena()
@@ -101,10 +79,18 @@ def main():
     if configuracion is None:
         return
 
+    # INDEXACION Y DESEMPAQUETADO DE LA TUPLA
+    longitud = configuracion[0]
+
     longitud, mayusculas, minusculas, numeros, simbolos = configuracion
 
+    # VALIDACION DE LA CONFIGURACION
     es_valida, mensaje = validar_configuracion(
-        longitud, mayusculas, minusculas, numeros, simbolos
+        longitud,
+        mayusculas,
+        minusculas,
+        numeros,
+        simbolos
     )
 
     print("\nValidacion:", mensaje)
@@ -112,16 +98,25 @@ def main():
     if not es_valida:
         return
 
+    # GENERACION DE LA CONTRASEÑA
     contrasena = generar_contrasena(
-        longitud, mayusculas, minusculas, numeros, simbolos
+        longitud,
+        mayusculas,
+        minusculas,
+        numeros,
+        simbolos
     )
 
     mostrar_contrasena(contrasena)
 
-    opcion = input("\n¿Desea copiar la contraseña? (s/n): ").lower()
+    opcion = leer_opcion(
+        "\n¿Desea copiar la contraseña? (s/n): "
+    )
 
-    if opcion == "s":
+    if opcion:
         copiar_portapapeles(contrasena)
+    else:
+        print("La contraseña no fue copiada.")
 
 
 if __name__ == "__main__":
